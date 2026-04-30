@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Renal Path: 100% Rubric Accurate Map</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --blood: #ef4444;
+            --filtrate: #fbbf24;
+            --urine: #f97316;
+            --bg: #0f172a;
+        }
+        body {
+            background-color: var(--bg);
+            color: #f1f5f9;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .map-node {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            stroke-width: 2;
+            stroke: rgba(255,255,255,0.3);
+            fill: rgba(15, 23, 42, 0.9);
+        }
+        .map-node:hover {
+            stroke: #22d3ee;
+            fill: rgba(34, 211, 238, 0.15);
+            filter: drop-shadow(0 0 8px #22d3ee);
+        }
+        .node-active {
+            stroke: #22d3ee;
+            stroke-width: 4;
+            fill: rgba(34, 211, 238, 0.3);
+        }
+        .anatomy-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            fill: #94a3b8;
+            pointer-events: none;
+        }
+        .flow-line { fill: none; stroke-linecap: round; }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        
+        @keyframes pulse-glow {
+            0% { filter: drop-shadow(0 0 2px #22d3ee); }
+            50% { filter: drop-shadow(0 0 10px #22d3ee); }
+            100% { filter: drop-shadow(0 0 2px #22d3ee); }
+        }
+        .rubric-hint { animation: pulse-glow 2s infinite; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+    <header class="p-4 border-b border-white/10 flex justify-between items-center bg-slate-900/80">
+        <div class="flex items-center gap-6">
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight">THE <span class="text-cyan-400">NEPHRON</span></h1>
+                <p class="text-[10px] text-slate-400 font-mono tracking-widest">FINAL SUMMATIVE • DUE: APRIL 30, 2026</p>
+            </div>
+            <div id="fluid-indicator" class="px-4 py-1.5 rounded-md text-[10px] font-black tracking-widest border-2 transition-all duration-300 border-slate-700">
+                CURRENT FLUID: <span id="fluid-text">AWAITING START</span>
+            </div>
+        </div>
+        <div class="text-right">
+            <p class="text-[10px] font-bold text-slate-500">STUDENT: <span class="text-white">SOHAM S.</span></p>
+            <p class="text-[10px] font-bold text-slate-500">CLASS: <span class="text-white">BIOLOGY - HOUR 4A</span></p>
+        </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden">
+        <div class="flex-1 relative bg-slate-950 flex items-center justify-center p-4">
+            <svg viewBox="0 0 1000 850" class="w-full h-full max-w-5xl">
+                <!-- Visual connections -->
+                <path d="M 0 350 L 120 350" stroke="#ef4444" stroke-width="14" class="flow-line" />
+                <path d="M 120 350 Q 180 350, 200 300" stroke="#ef4444" stroke-width="8" class="flow-line" />
+                <path d="M 180 300 A 40 40 0 1 1 260 300" stroke="#fde047" stroke-width="4" class="flow-line" /> 
+                <path d="M 220 335 Q 250 380, 300 340 T 380 380" stroke="#fde047" stroke-width="12" class="flow-line" /> 
+                <path d="M 380 380 L 380 650 A 25 25 0 0 0 430 650 L 430 380" stroke="#eab308" stroke-width="10" class="flow-line" /> 
+                <path d="M 430 380 Q 480 320, 550 380 T 650 350" stroke="#fde047" stroke-width="12" class="flow-line" /> 
+                <path d="M 650 350 L 700 350 L 700 600" stroke="#ca8a04" stroke-width="16" class="flow-line" /> 
+                <path d="M 700 600 Q 700 700, 750 720" stroke="#f97316" stroke-width="18" class="flow-line" opacity="0.4" />
+                <path d="M 750 720 Q 820 740, 880 700" stroke="#f97316" stroke-width="22" class="flow-line" opacity="0.4" />
+                <path d="M 880 700 Q 950 750, 950 850" stroke="#f97316" stroke-width="12" class="flow-line" opacity="0.6" />
+                <path d="M 240 280 Q 300 200, 450 450 T 550 750" stroke="#818cf8" stroke-width="5" class="flow-line" stroke-dasharray="10 5" opacity="0.6" />
+                <path d="M 550 750 L 0 750" stroke="#3b82f6" stroke-width="12" class="flow-line" />
+
+                <!-- Nodes -->
+                <circle cx="50" cy="350" r="35" class="map-node rubric-hint" onclick="showNode('renal_artery', this)" />
+                <text x="15" y="405" class="anatomy-label">Renal Artery</text>
+
+                <circle cx="150" cy="350" r="28" class="map-node" onclick="showNode('afferent', this)" />
+                <text x="120" y="395" class="anatomy-label">Afferent Arteriole</text>
+
+                <circle cx="220" cy="285" r="40" class="map-node" onclick="showNode('glomerulus', this)" />
+                <text x="180" y="235" class="anatomy-label" style="fill:#22d3ee">Glomerulus</text>
+
+                <circle cx="280" cy="265" r="22" class="map-node" onclick="showNode('efferent', this)" />
+                <text x="260" y="235" class="anatomy-label">Efferent Arteriole</text>
+
+                <path d="M 180 300 A 40 40 0 1 1 260 300" class="map-node" style="stroke-width:12; fill:none;" onclick="showNode('bowmans', this)" />
+                <text x="175" y="325" class="anatomy-label" style="font-size:9px">Bowman's Capsule</text>
+
+                <circle cx="480" cy="500" r="32" class="map-node" onclick="showNode('capillaries', this)" />
+                <text x="440" y="550" class="anatomy-label">Peritubular Capillaries</text>
+
+                <circle cx="310" cy="355" r="38" class="map-node" onclick="showNode('pct', this)" />
+                <text x="300" y="415" class="anatomy-label">Proximal Tubule (PCT)</text>
+
+                <rect x="375" y="520" width="60" height="100" rx="10" class="map-node" onclick="showNode('loop', this)" />
+                <text x="345" y="650" class="anatomy-label">Loop of Henle</text>
+
+                <circle cx="560" cy="375" r="38" class="map-node" onclick="showNode('dct', this)" />
+                <text x="550" y="435" class="anatomy-label">Distal Tubule (DCT)</text>
+
+                <rect x="680" y="400" width="40" height="180" rx="5" class="map-node" onclick="showNode('collecting', this)" />
+                <text x="730" y="490" class="anatomy-label" style="writing-mode: vertical-rl;">Collecting Duct</text>
+
+                <circle cx="700" cy="650" r="25" class="map-node" onclick="showNode('minor_calyx', this)" />
+                <text x="735" y="655" class="anatomy-label">Minor Calyx</text>
+
+                <circle cx="780" cy="730" r="30" class="map-node" onclick="showNode('major_calyx', this)" />
+                <text x="750" y="780" class="anatomy-label">Major Calyx</text>
+
+                <circle cx="880" cy="700" r="40" class="map-node" onclick="showNode('renal_pelvis', this)" />
+                <text x="840" y="645" class="anatomy-label">Renal Pelvis</text>
+
+                <rect x="940" y="770" width="20" height="80" rx="4" class="map-node" onclick="showNode('excretory_final', this)" />
+                <text x="970" y="810" class="anatomy-label" style="writing-mode: vertical-rl;">Excretion</text>
+
+                <circle cx="60" cy="750" r="35" class="map-node" onclick="showNode('renal_vein', this)" />
+                <text x="30" y="805" class="anatomy-label" style="fill:#3b82f6">Renal Vein</text>
+            </svg>
+        </div>
+
+        <aside id="info-panel" class="w-[450px] bg-slate-900 border-l border-white/10 p-8 overflow-y-auto custom-scrollbar">
+            <div id="welcome" class="h-full flex flex-col justify-center text-center space-y-6">
+                <div class="p-6 rounded-3xl bg-cyan-500/5 border border-cyan-500/10">
+                    <h2 class="text-2xl font-black text-white">Interactive Nephron Map</h2>
+                    <p class="text-slate-400 text-sm mt-3">Follow the path of <strong>Blood</strong> entering the kidney and observe landmarks that create <strong>Urine</strong>.</p>
+                </div>
+                <div class="text-left space-y-4">
+                    <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Required Processes (Per Rubric)</h4>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div class="p-3 glass-panel rounded-lg text-[11px]">
+                            <span class="text-cyan-400 font-bold">FILTRATION:</span> Driven by high <strong>hydrostatic pressure</strong> in the capillaries, pushing water/solutes into the capsule.
+                        </div>
+                        <div class="p-3 glass-panel rounded-lg text-[11px]">
+                            <span class="text-amber-400 font-bold">REABSORPTION:</span> Moving essential nutrients (Glucose, Salts) from the <strong>tubule</strong> back into <strong>peritubular capillaries</strong>.
+                        </div>
+                        <div class="p-3 glass-panel rounded-lg text-[11px]">
+                            <span class="text-purple-400 font-bold">SECRETION:</span> Selective removal of specific waste ($H^+$, $K^+$) from <strong>blood</strong> directly into the <strong>DCT</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content" class="hidden space-y-8">
+                <div class="flex justify-between items-start">
+                    <h2 id="node-title" class="text-3xl font-black text-white tracking-tighter">Title</h2>
+                    <span id="node-type" class="px-2 py-1 bg-white/5 rounded text-[9px] font-mono font-bold text-slate-500 uppercase">Landmark</span>
+                </div>
+
+                <div id="node-desc-card" class="p-5 rounded-2xl glass-panel relative overflow-hidden">
+                    <div id="side-accent" class="absolute top-0 left-0 w-1.5 h-full bg-cyan-500"></div>
+                    <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Physiological Role</h4>
+                    <p id="node-desc" class="text-slate-200 text-sm leading-relaxed">Description.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Solute Tracking</h4>
+                    <div id="stats-list" class="space-y-2"></div>
+                </div>
+
+                <div id="exit-checklist" class="hidden pt-6 border-t border-white/10 space-y-4">
+                    <h4 class="text-[10px] font-bold text-orange-400 uppercase tracking-widest">Post-Kidney Pathway</h4>
+                    <div class="grid grid-cols-1 gap-2" id="checklist-grid"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const masterData = {
+            renal_artery: {
+                title: "Renal Artery",
+                fluid: "BLOOD",
+                desc: "Carries high-pressure, oxygenated systemic blood from the <strong>abdominal aorta</strong> into the kidney. This blood contains normal nutrients plus urea, toxins, and excess water and ions that will eventually be filtered out.",
+                stats: ["🧪 High Urea and Waste", "⚡ High Ion Concentration", "🩸 Fluid: Unfiltered Systemic Blood"]
+            },
+            afferent: {
+                title: "Afferent Arteriole",
+                fluid: "BLOOD",
+                desc: "A branch of the renal artery that leads blood into the glomerulus. Its larger diameter compared to the efferent arteriole creates the <strong>high hydrostatic pressure</strong> required to force fluid through the 'sieve' of the glomerulus.",
+                stats: ["🩸 Path: Leading to Glomerulus", "⚙️ Role: Creates High Hydrostatic Pressure"]
+            },
+            glomerulus: {
+                title: "Glomerulus",
+                fluid: "BLOOD",
+                desc: "A specialized capillary bed that acts as a 'sieve.' Small solutes pass through into Bowman's Capsule, but <strong>Red Blood Cells</strong> and most <strong>Plasma Proteins</strong> are too large to leave and stay in the blood.",
+                stats: ["🛡️ Retains: Large Proteins and RBCs", "⚡ Site of Passive Filtration via Pressure", "🩸 Fluid: Concentrated Blood"]
+            },
+            efferent: {
+                title: "Efferent Arteriole",
+                fluid: "BLOOD",
+                desc: "Carries blood away from the glomerulus after filtration. Because water and small solutes left, this blood now has a <strong>higher protein concentration</strong>. Its smaller diameter maintains the pressure required for filtration.",
+                stats: ["🩸 Path: To Peritubular Capillaries", "🛡️ Contains: Higher protein proportion", "⚙️ Role: Maintains Filtration Pressure"]
+            },
+            bowmans: {
+                title: "Bowman's Capsule",
+                fluid: "FILTRATE",
+                desc: "The 'catch-basin' that receives the fluid forced out of the glomerulus. The fluid is now called <strong>filtrate</strong> and contains water, urea, glucose, and salts, but <strong>no blood cells and almost no large proteins</strong>.",
+                stats: ["🧪 Contains: Urea and Ions", "🍬 Contains: Glucose and Amino Acids", "💧 No Blood Cells / Large Proteins"]
+            },
+            capillaries: {
+                title: "Peritubular Capillaries",
+                fluid: "BLOOD",
+                desc: "A tiny vessel network surrounding the tubules. It reclaims useful substances (reabsorption) and acts as the source for waste being added to the tubule (secretion) from the blood.",
+                stats: ["🔄 Destination: Reabsorbed Nutrients", "🔄 Source: Secreted Waste ($H^+$, $K^+$)"]
+            },
+            pct: {
+                title: "Proximal Tubule (PCT)",
+                fluid: "FILTRATE",
+                desc: "The primary site of <strong>obligatory mass reabsorption</strong>. It works automatically (not regulated by hormones) to pull nearly 100% of glucose and 65% of water back into the blood capillaries.",
+                stats: ["🍬 100% Glucose Reabsorption", "💧 65% Water Reabsorption", "⚙️ Type: Obligatory (Non-hormonal)"]
+            },
+            loop: {
+                title: "Loop of Henle",
+                fluid: "FILTRATE",
+                desc: "Regulates urine concentration. The <strong>Descending limb</strong> is water-permeable (water leaves), while the <strong>Ascending limb</strong> is water-impermeable and pumps out $Na^+$ and $Cl^-$, making the medulla salty.",
+                stats: ["💧 Descending: Water-permeable only", "🧂 Ascending: $Na^+/Cl^-$ pumps", "🧪 Result: Salty Medulla / Concentrated Urine"]
+            },
+            dct: {
+                title: "Distal Tubule (DCT)",
+                fluid: "FILTRATE",
+                desc: "The 'fine-tuning' area. It is a major site of <strong>secretion</strong> ($H^+$, $K^+$, drugs) and is a target for the hormone <strong>Aldosterone</strong>, which increases Sodium reabsorption and Potassium secretion.",
+                stats: ["⚡ Secretion: $H^+$, $K^+$, and Drugs", "🧬 Hormone: Target of Aldosterone", "🧪 Role: Final Electrolyte Balance"]
+            },
+            collecting: {
+                title: "Collecting Duct",
+                fluid: "FILTRATE → URINE",
+                desc: "Receives filtrate from many nephrons. Reabsorbs final amounts of water under the influence of <strong>ADH</strong> (Antidiuretic Hormone) to prevent dehydration. Fluid becomes urine at the duct end.",
+                stats: ["💧 ADH-Regulated Water Recovery", "🧪 Fluid: Becomes Urine at Duct End", "🏁 Path: Leads to Minor Calyx"]
+            },
+            minor_calyx: {
+                title: "Minor Calyx",
+                fluid: "URINE",
+                desc: "Small cup-like structures that catch urine from the renal pyramids. No more physiological changes or modifications occur once urine enters this space.",
+                stats: ["🏁 Path: Post-Nephron Exit", "🧪 Status: Final Urine"]
+            },
+            major_calyx: {
+                title: "Major Calyx",
+                fluid: "URINE",
+                desc: "A convergence point where multiple minor calyces drain together. It funnels the completed urine toward the renal pelvis.",
+                stats: ["🏁 Path: Toward Renal Pelvis", "🧪 Fluid: Urine"]
+            },
+            renal_pelvis: {
+                title: "Renal Pelvis",
+                fluid: "URINE",
+                desc: "The funnel-shaped reservoir that collects urine from the calyces. Urine here is completely finished; no more filtration, reabsorption, or secretion occurs.",
+                stats: ["🏁 Status: Final Staging Area", "🧪 Fluid: Finalized Urine"]
+            },
+            excretory_final: {
+                title: "The Excretory Path",
+                fluid: "URINE",
+                desc: "The physical exit path from the kidney to the outside world. Urine moves through the ureters via <strong>peristalsis</strong>, stays in the bladder for storage, and leaves through the urethra.",
+                stats: ["🏁 Phase: Excretion", "🧪 Fluid: Urine"],
+                checklist: ["Ureter (Peristalsis moves urine)", "Urinary Bladder (Storage)", "Urethra (Exit from body)"]
+            },
+            renal_vein: {
+                title: "Renal Vein",
+                fluid: "BLOOD",
+                desc: "The exit route for 'cleaned' blood. This blood returns to the <strong>inferior vena cava</strong> with balanced electrolytes and significantly lower levels of urea than when it entered.",
+                stats: ["🩸 Fluid: Cleaned Blood", "🏁 Path: To Inferior Vena Cava", "🧪 Low Urea / Balanced Electrolytes"]
+            }
+        };
+
+        function showNode(id, el) {
+            const data = masterData[id];
+            document.getElementById('welcome').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+            document.querySelectorAll('.map-node').forEach(n => {
+                n.classList.remove('node-active');
+                n.classList.remove('rubric-hint');
+            });
+            el.classList.add('node-active');
+
+            document.getElementById('node-title').innerText = data.title;
+            const ind = document.getElementById('fluid-indicator');
+            const txt = document.getElementById('fluid-text');
+            const side = document.getElementById('side-accent');
+            txt.innerText = data.fluid;
+            
+            if (data.fluid.includes('BLOOD')) {
+                ind.className = "px-4 py-1.5 rounded-md text-[10px] font-black tracking-widest border-2 border-red-500 text-red-500 bg-red-500/5";
+                side.className = "absolute top-0 left-0 w-1.5 h-full bg-red-500";
+            } else if (data.fluid.includes('URINE')) {
+                ind.className = "px-4 py-1.5 rounded-md text-[10px] font-black tracking-widest border-2 border-orange-500 text-orange-500 bg-orange-500/5";
+                side.className = "absolute top-0 left-0 w-1.5 h-full bg-orange-500";
+            } else {
+                ind.className = "px-4 py-1.5 rounded-md text-[10px] font-black tracking-widest border-2 border-amber-400 text-amber-400 bg-amber-400/5";
+                side.className = "absolute top-0 left-0 w-1.5 h-full bg-amber-400";
+            }
+
+            document.getElementById('node-desc').innerHTML = data.desc;
+
+            const sList = document.getElementById('stats-list');
+            sList.innerHTML = '';
+            data.stats.forEach(s => {
+                const d = document.createElement('div');
+                d.className = "p-3 bg-white/5 rounded-lg border border-white/5 text-[11px] flex items-center gap-2";
+                let dotColor = "bg-cyan-500";
+                if(s.includes("Process:") || s.includes("Site of") || s.includes("Phase:") || s.includes("Role:")) dotColor = "bg-purple-400";
+                if(s.includes("Reabsorption") || s.includes("%") || s.includes("Retains") || s.includes("Recovery") || s.includes("permeable")) dotColor = "bg-amber-400";
+                
+                d.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span> <span>${s}</span>`;
+                sList.appendChild(d);
+            });
+
+            const check = document.getElementById('exit-checklist');
+            if (data.checklist) {
+                check.classList.remove('hidden');
+                const grid = document.getElementById('checklist-grid');
+                grid.innerHTML = '';
+                data.checklist.forEach(item => {
+                    const i = document.createElement('div');
+                    i.className = "p-3 bg-orange-500/10 rounded text-[11px] font-bold text-orange-200 border border-orange-500/20";
+                    i.innerText = "✓ " + item;
+                    grid.appendChild(i);
+                });
+            } else {
+                check.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
